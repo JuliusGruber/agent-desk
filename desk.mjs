@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local decision desk: one server for the page, and commands for the agent.
+// Local Agent Desk: one server for the page, and commands for the agent.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -144,7 +144,7 @@ function serve() {
     if (res.headersSent) res.end(); else json(res, { error: e.message }, e.status || 500);
   }));
   server.on('error', e => { console.error(e.message); process.exit(1); });
-  server.listen(PORT, '127.0.0.1', () => console.log(`Decision desk: ${URL_}`));
+  server.listen(PORT, '127.0.0.1', () => console.log(`Agent Desk: ${URL_}`));
 }
 
 // ---------- commands ----------

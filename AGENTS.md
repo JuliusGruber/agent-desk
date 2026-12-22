@@ -21,8 +21,8 @@ listens only on 127.0.0.1 and checks the `Host` and `Origin` headers: keep both.
 
 ## Asking the user
 
-Whenever you need a decision or an approval from the user, ask on the decision
-desk: load the `decision-desk` skill. This includes questions you would write as
+Whenever you need a decision or an approval from the user, ask on Agent Desk:
+load the `agent-desk` skill. This includes questions you would write as
 normal text at the end of a reply.
 
 ## Git Workflow

@@ -1,9 +1,9 @@
 ---
-name: decision-desk
-description: Ask the user for a decision on the decision desk, a live local page that explains it. Use when you need a decision or an approval from the user, when the user clicked an answer or says "check the desk", or when the AskUserQuestion dialog was blocked.
+name: agent-desk
+description: Ask the user for a decision on Agent Desk, a live local page that explains it. Use when you need a decision or an approval from the user, when the user clicked an answer or says "check the desk", or when the AskUserQuestion dialog was blocked.
 ---
 
-# Decision desk
+# Agent Desk
 
 The user decides on a page, not in the terminal. The page exists because short
 questions with unexplained terms are hard to judge, so the explanation is the

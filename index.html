@@ -67,7 +67,7 @@ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(t
 const list=v=>Array.isArray(v)?v:[];
 const pic=(svg,alt)=>svg?el('img',{className:'pic',alt:alt||'',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}):null;
 const when=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
-const KEY='decision-desk-drafts';
+const KEY='agent-desk-drafts';
 let drafts={},ds=null,ans=null;
 try{drafts=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(drafts))}catch{}};

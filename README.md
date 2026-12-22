@@ -33,7 +33,7 @@ pick it up later with `wait` or `list`.
 | `desk.mjs` | the server and the commands for the agent |
 | `index.html` | the whole page: HTML, CSS and JavaScript, no build step |
 | `example-question.json` | one question in the format the page expects |
-| `.claude/skills/decision-desk/` | tells the agent how to ask a good question |
+| `.claude/skills/agent-desk/` | tells the agent how to ask a good question |
 | `.claude/hooks/use-desk.mjs` | blocks the question dialog in the terminal and sends the agent to the desk |
 
 ## Try it
