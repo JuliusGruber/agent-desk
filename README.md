@@ -9,48 +9,63 @@ it back to the agent, or ask for a clearer explanation.
 
 ## Status
 
-Early prototype. It runs as a [Claude](https://claude.ai) artifact and is used
-from Claude Code. New questions appear on the open page without a reload.
-Sending an answer back to the agent has not been tested yet.
+Early prototype. It runs on your own computer, needs only Node.js, and works
+with any agent that can run a command and is told when that command ends. It is
+tested with Claude Code on Windows.
 
 ## How it works
 
-1. The agent writes a question to the page's database, in `decisions/<id>`.
-2. The open page shows it.
-3. Your click saves the answer in `answers/<id>` and sends it to the agent's
-   session as an artifact comment.
-4. The agent does the work and sets the question to `done`. It moves to the list
-   of settled decisions, with the outcome.
+1. The agent runs `node desk.mjs ask <id> <question.json>` in the background.
+   This starts the desk server if it is not running yet.
+2. The open page shows the question, without a reload.
+3. Your click saves the answer, and the waiting command prints it and ends.
+   That wakes the agent.
+4. The agent does the work and runs `node desk.mjs done <id> "<outcome>"`. The
+   question moves to the list of settled decisions.
+
+If no agent is waiting, the answer is saved and the page says so. An agent can
+pick it up later with `wait` or `list`.
 
 ## Files
 
 | File | Content |
 |---|---|
+| `desk.mjs` | the server and the commands for the agent |
 | `index.html` | the whole page: HTML, CSS and JavaScript, no build step |
 | `example-question.json` | one question in the format the page expects |
 
-## Set up
+## Try it
 
-You need Claude Code with access to Claude artifacts. Ask it to:
+```
+node desk.mjs ask example example-question.json
+```
 
-1. Publish `index.html` as a new artifact.
-2. Declare these capabilities for it:
+Open http://127.0.0.1:4747, pick an option and send it. The command prints your
+answer and ends.
 
-   ```json
-   {
-     "db": { "rules": [{ "path": "", "read": "admin", "write": "admin" }] },
-     "comments": {}
-   }
-   ```
+## Commands
 
-3. Watch the artifact, so that your answers wake the session.
-4. Write `example-question.json` to `decisions/example` to try it.
+| Command | Effect |
+|---|---|
+| `ask <id> <question.json>` | show the question, wait for the click, print the answer |
+| `wait <id>` | wait again, or print an answer that is already saved |
+| `done <id> "<outcome>"` | move the question to the settled decisions |
+| `list` | print all questions and answers |
+| `serve` | run the server in the foreground |
+| `stop` | stop the server |
 
-Opened as a local file, the page has no database and shows only a notice.
+To explain a question better, change its JSON file and run `ask` with the same
+id again. This removes the earlier answer. An id that is settled, or used by
+another project, is refused.
+
+The server keeps running when the agent's session ends. It accepts connections
+only from this computer. Questions and answers are JSON files in `~/.agent-desk`.
+Set `AGENT_DESK_DIR` and `AGENT_DESK_PORT` to use another folder or port.
 
 ## Data format
 
-**`decisions/<id>`**, written by the agent. See `example-question.json`.
+**`decisions/<id>.json`**, the question from the agent. See `example-question.json`.
+The desk itself sets `status`, `createdAt`, `settledAt` and `outcome`.
 
 | Field | Meaning |
 |---|---|
@@ -64,5 +79,5 @@ Opened as a local file, the page has no database and shows only a notice.
 | `multi` | `true` if several options can be picked |
 | `outcome` | what was done, once the question is `done` |
 
-**`answers/<id>`**, written by the page: `kind` (`answer` or `explain`),
+**`answers/<id>.json`**, written when you click: `kind` (`answer` or `explain`),
 `picks` (option keys), `note` and `at`.

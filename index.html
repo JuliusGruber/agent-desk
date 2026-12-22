@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Decision desk</title>
-<meta name="claude:search" content="A live page where Claude Code puts each question it needs answered, with the background, a drawing and the options explained side by side. The person picks an option, adds a note and sends it back to Claude, or asks for a clearer explanation. Settled decisions stay below as a log. Road-sign blue header on white. Also known as a decision inbox or question board.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -63,40 +62,34 @@ summary{font-weight:800;font-size:20px;cursor:pointer;padding:8px 0}
 <script>
 {
 const $=i=>document.getElementById(i);
-// Everything from the database goes in as text, never as markup.
+// Everything from the server goes in as text, never as markup.
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==''));return e};
 const list=v=>Array.isArray(v)?v:[];
 const pic=(svg,alt)=>svg?el('img',{className:'pic',alt:alt||'',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}):null;
 const when=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
 const KEY='decision-desk-drafts';
-let drafts={},db=null,comments=null,ds=null,ans=null;
+let drafts={},ds=null,ans=null;
 try{drafts=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(drafts))}catch{}};
 const cards=new Map(),msgs={},busy=new Set();
 const labels=(d,picks)=>list(picks).map(p=>list(d.options).find(o=>o.key===p)?.label||p).join(' + ');
 const say=(id,text,bad)=>{msgs[id]={text,bad};const p=$('say-'+id);if(p){p.textContent=text;p.classList.toggle('bad',!!bad)}};
 
-async function toClaude(id,text){
-  if(!comments)return false;
-  try{
-    if(await comments.canSendToClaude()!=='available')return false;
-    await comments.sendToClaude({anchor:await comments.anchorFor($('card-'+id)),text});
-    return true;
-  }catch{return false}
-}
 async function send(d,kind){
   const id=d.id,dr=drafts[id]||{},note=(dr.note||'').trim(),picks=dr.picks||[];
   if(busy.has(id))return;
   if(kind==='answer'&&!picks.length&&!note){say(id,'Pick an option or write a note first.',true);return}
   busy.add(id);setBusy(id,true);say(id,'Sending…');
-  const head=`[Decision desk] ${d.project||''} / ${id}`;
-  const text=(kind==='answer'?`${head}\nAnswer: ${labels(d,picks)||'(own words)'} [${picks.join(', ')}]`:`${head}\nPlease explain this more clearly on the page.`)+(note?`\nNote: ${note.slice(0,2500)}`:'');
-  const save=db.doc('answers/'+id).set({kind,picks,note,at:new Date().toISOString()}).then(()=>true,()=>false);
-  const [saved,sent]=await Promise.all([save,toClaude(id,text)]);
+  let out=null,why='';
+  try{
+    const res=await fetch('/answers/'+id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,picks,note})});
+    const data=await res.json();
+    if(res.ok)out=data;else why=data.error;
+  }catch{why='The desk is not running.'}
   busy.delete(id);setBusy(id,false);
-  if(sent)say(id,kind==='answer'?'Sent to Claude.':'Claude is asked to explain it better. This page will update.');
-  else if(saved)say(id,'Saved, but Claude was not notified. Type “check the desk” in Claude Code.');
-  else say(id,'Not saved. Please type your answer in Claude Code.',true);
+  if(!out)say(id,`Not saved. ${why} Please type your answer in the terminal.`,true);
+  else if(!out.delivered)say(id,'Saved, but no agent is waiting for it. Type “check the desk” in the terminal.');
+  else say(id,kind==='answer'?'Sent to the agent.':'The agent is asked to explain it better. This page will update.');
 }
 const setBusy=(id,b)=>$('card-'+id)?.querySelectorAll('button').forEach(x=>x.disabled=b);
 
@@ -106,7 +99,7 @@ function card(d,a){
     const inp=el('input',{type:d.multi?'checkbox':'radio',name:'o-'+id,id:`o-${id}-${o.key}`,value:o.key,checked:dr.picks.includes(o.key)});
     inp.onchange=()=>{dr.picks=[...art.querySelectorAll('.opt input:checked')].map(x=>x.value);keep()};
     return el('label',{className:'opt'},el('h3',{},inp,el('span',{textContent:o.label})),
-      o.key===d.recommended?el('span',{className:'rec',textContent:'Claude recommends this'}):null,
+      o.key===d.recommended?el('span',{className:'rec',textContent:'The agent recommends this'}):null,
       el('p',{className:'pre',textContent:o.what||''}),pic(o.picture,o.pictureAlt),
       el('ul',{},...list(o.pros).map(t=>el('li',{textContent:t})),...list(o.cons).map(t=>el('li',{className:'con',textContent:t}))));
   });
@@ -118,7 +111,7 @@ function card(d,a){
     el('h2',{textContent:d.question||id}),
     el('p',{className:'pre',textContent:d.background||''}),
     pic(d.picture,d.pictureAlt),
-    d.why?el('h3',{textContent:'Why Claude needs this from you'}):null,d.why?el('p',{className:'pre',textContent:d.why}):null,
+    d.why?el('h3',{textContent:'Why the agent needs this from you'}):null,d.why?el('p',{className:'pre',textContent:d.why}):null,
     list(d.terms).length?el('dl',{},...d.terms.map(t=>el('div',{},el('dt',{textContent:t.term+': '}),el('dd',{textContent:t.meaning})))):null,
     opts.length?el('fieldset',{className:'opts'},el('legend',{textContent:d.multi?'Pick one or more':'Pick one'}),...opts):null,
     d.recommendWhy?el('p',{className:'pre',style:'margin-top:16px',textContent:'Why the recommendation: '+d.recommendWhy}):null,
@@ -148,25 +141,20 @@ function render(){
     if(root.children[i]!==c.node)root.insertBefore(c.node,root.children[i]);
   });
   const wait=open.filter(d=>ans[d.id]?.kind!=='answer').length,sent=open.length-wait;
-  $('count').textContent=(wait?`${wait} waiting for you`:'Nothing waiting for you')+(sent?`, ${sent} with Claude`:'');
+  $('count').textContent=(wait?`${wait} waiting for you`:'Nothing waiting for you')+(sent?`, ${sent} with the agent`:'');
   $('empty').hidden=!!open.length;$('log').hidden=!done.length;$('logt').textContent=`Settled decisions (${done.length})`;
   $('done').replaceChildren(...done.map(d=>el('div',{className:'done'},
     el('h3',{textContent:d.question||d.id}),
     el('p',{className:'meta',textContent:[d.project,when(d.settledAt)].filter(Boolean).join(' · ')}),
-    el('p',{textContent:'You chose: '+(labels(d,ans[d.id]?.picks)||ans[d.id]?.note||'answered in Claude Code')}),
+    el('p',{textContent:'You chose: '+(labels(d,ans[d.id]?.picks)||ans[d.id]?.note||'answered in the terminal')}),
     d.outcome?el('p',{className:'pre',textContent:d.outcome}):null)));
 }
-(async()=>{
-  const late=setTimeout(()=>{if(!ds||!ans)$('count').textContent='The questions cannot be reached yet. Still trying…'},10000);
-  const fail=()=>{clearTimeout(late);$('count').textContent='The connection was lost. Reload this page.'};
-  claude.use('comments').then(c=>comments=c,()=>{});
-  db=await claude.use('db');
-  if(!db){fail();return}
-  const rows=s=>s.docs.map(x=>({...x.data(),id:x.id}));
-  const got=()=>{if(ds&&ans)clearTimeout(late);render()};
-  db.collection('decisions').onSnapshot(s=>{if(s.metadata.fromCache&&!ds&&s.empty)return;ds=rows(s);got()},fail);
-  db.collection('answers').onSnapshot(s=>{if(s.metadata.fromCache&&!ans&&s.empty)return;ans=Object.fromEntries(rows(s).map(r=>[r.id,r]));got()},fail);
-})().catch(()=>{$('count').textContent='This page only works when opened on claude.ai.'});
+if(location.protocol==='file:')$('count').textContent='Open this page through the desk server. See README.md.';
+else{
+  const events=new EventSource('/events'); // connects again by itself
+  events.onmessage=e=>{const s=JSON.parse(e.data);ds=s.decisions;ans=s.answers;render()};
+  events.onerror=()=>{$('count').textContent='The desk is not running. Trying again…'};
+}
 }
 </script>
 </body>

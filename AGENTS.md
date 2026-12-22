@@ -6,14 +6,18 @@ Guidance for AI coding agents working in this repository.
 
 A live HTML page on which a coding agent asks its user for decisions and
 explains them. `index.html` is the whole page, in plain HTML, CSS and
-JavaScript with no build step and no tests. It runs as a Claude artifact and
-uses the `db` and `comments` capabilities. `README.md` describes the setup and
-the data format: update it when the format changes.
+JavaScript. `desk.mjs` is the local server and the agent's commands, in plain
+Node.js without dependencies. There is no build step and there are no tests.
+`README.md` describes the commands and the data format: update it when they
+change.
 
-This repository is public. Never commit the link or id of a real desk, or real
-questions and answers.
+To try a change, set `AGENT_DESK_DIR` and `AGENT_DESK_PORT` to a temporary
+folder and another port, so that the user's real desk stays untouched.
 
-Text from the database goes into the page as text, never as markup.
+This repository is public. Never commit real questions and answers.
+
+Text from a question goes into the page as text, never as markup. The server
+listens only on 127.0.0.1 and checks the `Host` and `Origin` headers: keep both.
 
 ## Git Workflow
 

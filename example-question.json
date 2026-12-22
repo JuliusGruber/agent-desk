@@ -1,7 +1,5 @@
 {
   "project": "my-app",
-  "status": "open",
-  "createdAt": "2026-01-01T09:00:00Z",
   "question": "Where should the app store its data?",
   "background": "The app has to remember its notes after it is closed. They can go into a plain file or into a small database.",
   "why": "Both work today. The better choice depends on how many notes you expect, and only you know that.",
