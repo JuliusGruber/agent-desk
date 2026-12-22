@@ -33,6 +33,8 @@ pick it up later with `wait` or `list`.
 | `desk.mjs` | the server and the commands for the agent |
 | `index.html` | the whole page: HTML, CSS and JavaScript, no build step |
 | `example-question.json` | one question in the format the page expects |
+| `.claude/skills/decision-desk/` | tells the agent how to ask a good question |
+| `.claude/hooks/use-desk.mjs` | blocks the question dialog in the terminal and sends the agent to the desk |
 
 ## Try it
 
@@ -49,7 +51,7 @@ answer and ends.
 |---|---|
 | `ask <id> <question.json>` | show the question, wait for the click, print the answer |
 | `wait <id>` | wait again, or print an answer that is already saved |
-| `done <id> "<outcome>"` | move the question to the settled decisions |
+| `done <id> "<outcome>"` | move the question to the settled decisions, and end a command that still waits for it |
 | `list` | print all questions and answers |
 | `serve` | run the server in the foreground |
 | `stop` | stop the server |
@@ -61,6 +63,13 @@ another project, is refused.
 The server keeps running when the agent's session ends. It accepts connections
 only from this computer. Questions and answers are JSON files in `~/.agent-desk`.
 Set `AGENT_DESK_DIR` and `AGENT_DESK_PORT` to use another folder or port.
+
+## Make the agent use it
+
+This repository uses the desk for itself, with three parts: a rule in
+`AGENTS.md` says when to ask on the desk, the skill says how, and the hook in
+`.claude/settings.json` catches a forgotten rule. The hook cannot catch a
+question that the agent writes as normal text.
 
 ## Data format
 

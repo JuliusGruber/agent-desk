@@ -19,6 +19,12 @@ This repository is public. Never commit real questions and answers.
 Text from a question goes into the page as text, never as markup. The server
 listens only on 127.0.0.1 and checks the `Host` and `Origin` headers: keep both.
 
+## Asking the user
+
+Whenever you need a decision or an approval from the user, ask on the decision
+desk: load the `decision-desk` skill. This includes questions you would write as
+normal text at the end of a reply.
+
 ## Git Workflow
 
 This repository follows a continuous commit-and-push workflow:

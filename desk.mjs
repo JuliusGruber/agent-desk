@@ -68,6 +68,14 @@ function serve() {
     res.end(JSON.stringify(data));
   };
 
+  // Ends the commands that wait for this question. Returns how many there were.
+  function release(id, result) {
+    const agents = [...(waiting.get(id) || [])];
+    waiting.delete(id);
+    agents.forEach(a => json(a, result));
+    return agents.length;
+  }
+
   async function handle(req, res) {
     // Keeps other web sites open in the same browser away from the desk.
     const origin = req.headers.origin;
@@ -106,10 +114,12 @@ function serve() {
     if (route === 'POST /done') {
       const { outcome } = await body(req);
       write('decisions', id, { ...decision, status: 'done', settledAt: new Date().toISOString(), outcome });
+      release(id, { kind: 'settled', outcome });
       push();
       return json(res, {});
     }
     if (route === 'GET /wait') {
+      if (decision.status === 'done') return json(res, { kind: 'settled', outcome: decision.outcome });
       const answer = read('answers', id);
       if (answer) return json(res, answer);
       if (!waiting.has(id)) waiting.set(id, new Set());
@@ -123,10 +133,7 @@ function serve() {
       if (!['answer', 'explain'].includes(k) || !Array.isArray(picks) || !picks.every(p => known.includes(p)) || typeof note !== 'string') throw new HttpError(400, 'Not a valid answer');
       const answer = { kind: k, picks, note, at: new Date().toISOString() };
       write('answers', id, answer);
-      const agents = [...(waiting.get(id) || [])];
-      waiting.delete(id);
-      agents.forEach(a => json(a, answer));
-      json(res, { delivered: agents.length > 0 });
+      json(res, { delivered: release(id, answer) > 0 });
       return push();
     }
     throw new HttpError(404, 'Not found');
