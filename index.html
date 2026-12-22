@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decision desk</title>
+<meta name="claude:search" content="A live page where Claude Code puts each question it needs answered, with the background, a drawing and the options explained side by side. The person picks an option, adds a note and sends it back to Claude, or asks for a clearer explanation. Settled decisions stay below as a log. Road-sign blue header on white. Also known as a decision inbox or question board.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1626);--ink:light-dark(#14202e,#eaf0f8);--soft:light-dark(#4c5b6c,#a9b8ca);--line:light-dark(#c9d3df,#33455c);--blue:light-dark(#0b4ea2,#0d4a96);--link:light-dark(#0b4ea2,#8fbcff);--pick:light-dark(#e6effb,#16304f);--sun:#ffcf1f;--bad:light-dark(#a3271f,#ff9d92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(5vw,16px)}
+header{background:var(--blue);color:#fff;padding-block:26px;padding-inline:calc(max(0px,50% - 620px) + max(5vw,16px));display:flex;gap:22px;align-items:center}
+header svg{flex:none;width:76px;height:76px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:4px 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+main{max-width:1240px;margin:auto;padding-block:32px 64px}
+article{padding-bottom:44px;margin-bottom:40px;border-bottom:1px solid var(--line)}
+.meta{color:var(--soft);font-size:15px;margin:0}
+.pre{white-space:pre-line;overflow-wrap:anywhere}
+.pic{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;margin:18px 0}
+.opts{border:0;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.opts legend{font-weight:800;font-size:20px;padding:0;margin-bottom:12px}
+.opt{display:block;border:2px solid var(--line);border-radius:10px;padding:18px;cursor:pointer}
+.opt:has(:checked){border-color:var(--link);background:var(--pick)}
+.opt:has(:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
+.opt h3{display:flex;gap:10px;align-items:flex-start;font-size:20px}
+.opt input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--link)}
+.rec{display:inline-block;background:var(--sun);color:#14202e;font-weight:600;font-size:14px;padding:2px 9px;border-radius:4px;margin-bottom:8px}
+.opt ul{list-style:none;padding:0;margin:10px 0 0}
+.opt li{padding-left:24px;position:relative;margin-bottom:5px}
+.opt li::before{position:absolute;left:2px;font-weight:800;content:"+"}
+.opt li.con::before{content:"–"}
+dl{margin:18px 0 0;display:grid;gap:8px}dt{font-weight:800;display:inline}dd{display:inline;margin:0}
+.note{display:block;margin-top:20px;font-weight:600}
+textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;font:inherit;font-weight:400;color:inherit;background:var(--bg);border:1px solid var(--soft);border-radius:6px;resize:vertical}
+.act{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+button{font:600 17px/1.2 inherit;font-family:inherit;min-height:46px;padding:10px 20px;border-radius:6px;border:2px solid var(--link);background:none;color:var(--link);cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.say{flex:1 1 240px;margin:0}.bad{color:var(--bad)}
+summary{font-weight:800;font-size:20px;cursor:pointer;padding:8px 0}
+.done{border-top:1px solid var(--line);padding:14px 0}
+#empty{padding:32px 0}
+@media(max-width:480px){header svg{width:56px;height:56px}button{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 76 76" aria-hidden="true"><rect x="2" y="2" width="72" height="72" rx="9" fill="#fff"/><rect x="6" y="6" width="64" height="64" rx="6" fill="#0b4ea2"/><path d="M38 64V44L22 28M38 44L54 28" fill="none" stroke="#fff" stroke-width="8"/><path d="M13 19l17 3-14 14z" fill="#fff"/><path d="M63 19l-17 3 14 14z" fill="#ffcf1f"/></svg>
+<div><h1>Decision desk</h1><div id="count" role="status">Loading…</div></div>
+</header>
+<main>
+<div id="open"></div>
+<div id="empty" hidden><h2>Nothing is waiting for you</h2><p>Keep this page open. The next question appears here by itself.</p></div>
+<details id="log" hidden><summary id="logt"></summary><div id="done"></div></details>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+// Everything from the database goes in as text, never as markup.
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==''));return e};
+const list=v=>Array.isArray(v)?v:[];
+const pic=(svg,alt)=>svg?el('img',{className:'pic',alt:alt||'',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}):null;
+const when=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
+const KEY='decision-desk-drafts';
+let drafts={},db=null,comments=null,ds=null,ans=null;
+try{drafts=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(drafts))}catch{}};
+const cards=new Map(),msgs={},busy=new Set();
+const labels=(d,picks)=>list(picks).map(p=>list(d.options).find(o=>o.key===p)?.label||p).join(' + ');
+const say=(id,text,bad)=>{msgs[id]={text,bad};const p=$('say-'+id);if(p){p.textContent=text;p.classList.toggle('bad',!!bad)}};
+
+async function toClaude(id,text){
+  if(!comments)return false;
+  try{
+    if(await comments.canSendToClaude()!=='available')return false;
+    await comments.sendToClaude({anchor:await comments.anchorFor($('card-'+id)),text});
+    return true;
+  }catch{return false}
+}
+async function send(d,kind){
+  const id=d.id,dr=drafts[id]||{},note=(dr.note||'').trim(),picks=dr.picks||[];
+  if(busy.has(id))return;
+  if(kind==='answer'&&!picks.length&&!note){say(id,'Pick an option or write a note first.',true);return}
+  busy.add(id);setBusy(id,true);say(id,'Sending…');
+  const head=`[Decision desk] ${d.project||''} / ${id}`;
+  const text=(kind==='answer'?`${head}\nAnswer: ${labels(d,picks)||'(own words)'} [${picks.join(', ')}]`:`${head}\nPlease explain this more clearly on the page.`)+(note?`\nNote: ${note.slice(0,2500)}`:'');
+  const save=db.doc('answers/'+id).set({kind,picks,note,at:new Date().toISOString()}).then(()=>true,()=>false);
+  const [saved,sent]=await Promise.all([save,toClaude(id,text)]);
+  busy.delete(id);setBusy(id,false);
+  if(sent)say(id,kind==='answer'?'Sent to Claude.':'Claude is asked to explain it better. This page will update.');
+  else if(saved)say(id,'Saved, but Claude was not notified. Type “check the desk” in Claude Code.');
+  else say(id,'Not saved. Please type your answer in Claude Code.',true);
+}
+const setBusy=(id,b)=>$('card-'+id)?.querySelectorAll('button').forEach(x=>x.disabled=b);
+
+function card(d,a){
+  const id=d.id,dr=drafts[id]??={picks:list(a?.picks).slice(),note:a?.note||''};
+  const opts=list(d.options).map(o=>{
+    const inp=el('input',{type:d.multi?'checkbox':'radio',name:'o-'+id,id:`o-${id}-${o.key}`,value:o.key,checked:dr.picks.includes(o.key)});
+    inp.onchange=()=>{dr.picks=[...art.querySelectorAll('.opt input:checked')].map(x=>x.value);keep()};
+    return el('label',{className:'opt'},el('h3',{},inp,el('span',{textContent:o.label})),
+      o.key===d.recommended?el('span',{className:'rec',textContent:'Claude recommends this'}):null,
+      el('p',{className:'pre',textContent:o.what||''}),pic(o.picture,o.pictureAlt),
+      el('ul',{},...list(o.pros).map(t=>el('li',{textContent:t})),...list(o.cons).map(t=>el('li',{className:'con',textContent:t}))));
+  });
+  const ta=el('textarea',{id:'n-'+id,rows:2,value:dr.note,maxLength:2500});
+  ta.oninput=()=>{dr.note=ta.value;keep()};
+  const m=msgs[id]||{text:a?.at?(a.kind==='explain'?'You asked for a clearer explanation, ':'You answered: '+(labels(d,a.picks)||'in your own words')+', ')+when(a.at)+'. You can still change it.':''};
+  const art=el('article',{id:'card-'+id},
+    el('p',{className:'meta',textContent:[d.project,when(d.createdAt)].filter(Boolean).join(' · ')}),
+    el('h2',{textContent:d.question||id}),
+    el('p',{className:'pre',textContent:d.background||''}),
+    pic(d.picture,d.pictureAlt),
+    d.why?el('h3',{textContent:'Why Claude needs this from you'}):null,d.why?el('p',{className:'pre',textContent:d.why}):null,
+    list(d.terms).length?el('dl',{},...d.terms.map(t=>el('div',{},el('dt',{textContent:t.term+': '}),el('dd',{textContent:t.meaning})))):null,
+    opts.length?el('fieldset',{className:'opts'},el('legend',{textContent:d.multi?'Pick one or more':'Pick one'}),...opts):null,
+    d.recommendWhy?el('p',{className:'pre',style:'margin-top:16px',textContent:'Why the recommendation: '+d.recommendWhy}):null,
+    el('label',{className:'note',htmlFor:'n-'+id,textContent:'Your note or own answer (optional)'}),ta,
+    el('div',{className:'act'},
+      el('button',{className:'go',type:'button',id:'go-'+id,textContent:a?.kind==='answer'?'Send changed answer':'Send my answer',onclick:()=>send(d,'answer')}),
+      el('button',{type:'button',id:'ex-'+id,textContent:'Explain this more clearly',onclick:()=>send(d,'explain')}),
+      el('p',{id:'say-'+id,className:'say'+(m.bad?' bad':''),role:'status',textContent:m.text})));
+  return art;
+}
+function render(){
+  if(!ds||!ans)return;
+  const open=ds.filter(d=>d.status!=='done').sort((x,y)=>String(x.createdAt).localeCompare(String(y.createdAt)));
+  const done=ds.filter(d=>d.status==='done').sort((x,y)=>String(y.settledAt).localeCompare(String(x.settledAt)));
+  const root=$('open');
+  for(const [id,c] of cards)if(!open.some(d=>d.id===id)){c.node.remove();cards.delete(id);delete msgs[id];delete drafts[id];keep()}
+  open.forEach((d,i)=>{
+    const a=ans[d.id],sig=JSON.stringify([d,a]);let c=cards.get(d.id);
+    if(!c||c.sig!==sig){
+      // A changed question replaces only its own card; the typing position is put back.
+      const f=document.activeElement,fid=c?.node.contains(f)?f.id:'',s=f?.selectionStart,t=f?.selectionEnd;
+      if(c&&JSON.stringify(c.d)!==JSON.stringify(d))delete msgs[d.id];
+      const node=card(d,a);c?c.node.replaceWith(node):root.append(node);
+      cards.set(d.id,c={sig,node,d});setBusy(d.id,busy.has(d.id));
+      if(fid&&$(fid)){$(fid).focus({preventScroll:true});if(f.tagName==='TEXTAREA')$(fid).setSelectionRange(s,t)}
+    }
+    if(root.children[i]!==c.node)root.insertBefore(c.node,root.children[i]);
+  });
+  const wait=open.filter(d=>ans[d.id]?.kind!=='answer').length,sent=open.length-wait;
+  $('count').textContent=(wait?`${wait} waiting for you`:'Nothing waiting for you')+(sent?`, ${sent} with Claude`:'');
+  $('empty').hidden=!!open.length;$('log').hidden=!done.length;$('logt').textContent=`Settled decisions (${done.length})`;
+  $('done').replaceChildren(...done.map(d=>el('div',{className:'done'},
+    el('h3',{textContent:d.question||d.id}),
+    el('p',{className:'meta',textContent:[d.project,when(d.settledAt)].filter(Boolean).join(' · ')}),
+    el('p',{textContent:'You chose: '+(labels(d,ans[d.id]?.picks)||ans[d.id]?.note||'answered in Claude Code')}),
+    d.outcome?el('p',{className:'pre',textContent:d.outcome}):null)));
+}
+(async()=>{
+  const late=setTimeout(()=>{if(!ds||!ans)$('count').textContent='The questions cannot be reached yet. Still trying…'},10000);
+  const fail=()=>{clearTimeout(late);$('count').textContent='The connection was lost. Reload this page.'};
+  claude.use('comments').then(c=>comments=c,()=>{});
+  db=await claude.use('db');
+  if(!db){fail();return}
+  const rows=s=>s.docs.map(x=>({...x.data(),id:x.id}));
+  const got=()=>{if(ds&&ans)clearTimeout(late);render()};
+  db.collection('decisions').onSnapshot(s=>{if(s.metadata.fromCache&&!ds&&s.empty)return;ds=rows(s);got()},fail);
+  db.collection('answers').onSnapshot(s=>{if(s.metadata.fromCache&&!ans&&s.empty)return;ans=Object.fromEntries(rows(s).map(r=>[r.id,r]));got()},fail);
+})().catch(()=>{$('count').textContent='This page only works when opened on claude.ai.'});
+}
+</script>
+</body>
+</html>

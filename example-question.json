@@ -1,0 +1,18 @@
+{
+  "project": "my-app",
+  "status": "open",
+  "createdAt": "2026-01-01T09:00:00Z",
+  "question": "Where should the app store its data?",
+  "background": "The app has to remember its notes after it is closed. They can go into a plain file or into a small database.",
+  "why": "Both work today. The better choice depends on how many notes you expect, and only you know that.",
+  "picture": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 100' font-family='Arial,sans-serif' font-size='18' text-anchor='middle'><rect x='20' y='20' width='160' height='60' rx='8' fill='#ffcf1f'/><text x='100' y='56' fill='#14202e'>App</text><path d='M180 50h210' stroke='#0b4ea2' stroke-width='5'/><path d='M388 38v24l18-12z' fill='#0b4ea2'/><rect x='410' y='20' width='170' height='60' rx='8' fill='#0b4ea2'/><text x='495' y='56' fill='#fff'>File or database</text></svg>",
+  "pictureAlt": "The app writes its notes to a file or a database.",
+  "terms": [{ "term": "SQLite", "meaning": "a database that lives in a single file and needs no server." }],
+  "options": [
+    { "key": "json", "label": "JSON file", "what": "All notes are in one text file.", "pros": ["You can read and edit it by hand"], "cons": ["Gets slow with many notes"] },
+    { "key": "sqlite", "label": "SQLite", "what": "The notes are in a small database file.", "pros": ["Stays fast with many notes"], "cons": ["You need a tool to look inside"] }
+  ],
+  "recommended": "json",
+  "recommendWhy": "it is the simplest choice for a few hundred notes.",
+  "multi": false
+}
